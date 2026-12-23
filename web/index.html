@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crash DB</title>
+    <meta name="description" content="A small SQL database that runs in this page. Pull the plug and watch it repair itself." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M9 1 3 9h4l-1 6 7-9H8z' fill='%23d9441f'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-power="on">
+    <header>
+      <h1>Crash DB</h1>
+      <p>A small SQL database, running in this page. Change some rows, pull the plug in the middle of it, and watch the database repair itself.</p>
+    </header>
+
+    <main>
+      <div class="controls">
+        <section class="power" aria-label="Power">
+          <svg class="cord" viewBox="0 0 220 56" aria-hidden="true">
+            <g class="socket"><rect x="2" y="8" width="38" height="40" rx="8" /><path d="M40 21h9M40 35h9" /></g>
+            <g class="plug"><path class="prongs" d="M52 21H41M52 35H41" /><path class="body" d="M52 13h15c9 0 14 7 14 15s-5 15-14 15H52z" /><path class="cable" d="M81 28c34 0 30 18 62 18s34-24 75-24" /></g>
+          </svg>
+          <button id="pull" class="danger" disabled>Pull the plug</button>
+        </section>
+
+        <section>
+          <h2>Three ways to crash it</h2>
+          <div class="experiments">
+            <button data-experiment="before" disabled><b>Before the commit</b><span>Every account gets 1000 more, but the transaction is still open.</span></button>
+            <button data-experiment="during" disabled><b>During the commit</b><span>50 moves from one account to another. Either both change or neither does.</span></button>
+            <button data-experiment="pages" disabled><b>While pages are written</b><span>The disk is left with pages that are half old and half new.</span></button>
+          </div>
+        </section>
+
+        <section class="console">
+          <div class="heading"><h2>SQL</h2><button id="reset" class="quiet" disabled>Start over</button></div>
+          <div id="history" tabindex="0" role="log" aria-label="Statements and results"></div>
+          <div class="shortcuts" id="shortcuts">
+            <button class="chip" data-shortcut="add" disabled>Add 5 rows</button>
+            <button class="chip" data-shortcut="remove" disabled>Delete 5 rows</button>
+            <button class="chip" data-shortcut="show" disabled>Show rows</button>
+            <button class="chip" data-shortcut="checkpoint" disabled>Checkpoint</button>
+          </div>
+          <form id="form">
+            <label for="sql" class="hidden">SQL statement</label>
+            <textarea id="sql" rows="3" spellcheck="false" autocomplete="off">UPDATE accounts SET balance = balance - 10 WHERE id = 200;</textarea>
+            <div class="actions">
+              <button id="run" disabled>Run</button>
+              <button id="run-cut" type="button" class="quiet" disabled>Run and cut the power at the first write</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="inside">
+        <section id="story" class="story" aria-live="polite">
+          <h2 id="story-title" tabindex="-1">Starting</h2>
+          <p id="story-text">Loading the database.</p>
+          <div class="actions" id="story-actions"></div>
+          <progress id="story-progress" max="1" value="0" hidden></progress>
+        </section>
+
+        <section class="panel memory-panel">
+          <div class="heading">
+            <h2>Memory: the table as a tree</h2>
+            <div id="tabs" class="tabs"></div>
+          </div>
+          <p class="hint">Rows sit in the bottom pages, sorted by id. A full page splits in two. <span class="swatch memory"></span> newer in memory than on the disk</p>
+          <div id="tree" class="scroll"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Disk: the log</h2>
+          <p class="hint">Every change is written here first. The number is the page it changes, and <span class="swatch copy"></span> has a full copy of that page. <span class="swatch memory"></span> not written yet</p>
+          <ol id="log" class="log"></ol>
+          <p id="log-empty" class="empty" hidden>The log is empty, because all pages are safely on the disk.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Disk: the pages</h2>
+          <p class="hint">Each page has 8 sectors, which the disk writes one at a time. After a power cut, <span class="swatch kept"></span> has the last write and <span class="swatch old"></span> has something older.</p>
+          <ol id="disk" class="disk"></ol>
+        </section>
+      </div>
+    </main>
+
+    <footer>Written in C++ without libraries and compiled to WebAssembly. The disk and its power cuts are simulated. Nothing you type leaves your browser.</footer>
+  </body>
+</html>

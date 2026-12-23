@@ -1,0 +1,54 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        sanitize: ['OFF', 'ON']
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build -DSANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build -j 4
+      - run: ctest --test-dir build -j 3 --output-on-failure
+
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.5
+          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.5
+      - name: Build the page
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build-web
+          cmake --build build-web
+      - run: node tests/web_test.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+
+  # Needs Settings > Pages > Source to be "GitHub Actions".
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [tests, page]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
