@@ -1,6 +1,6 @@
 # Crash DB
 
-A small SQL database that you can crash on purpose.
+A small SQL database that you can crash on purpose. **[Try it in your browser](https://kasshan-khan.github.io/crash-db/)**
 
 It keeps its tables in B+ trees and writes every change to a log first. Cut the power in the middle of a
 write, and it repairs itself: everything that was committed is there, and nothing unfinished is.
